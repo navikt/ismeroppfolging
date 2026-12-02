@@ -99,10 +99,16 @@ class KartleggingssporsmalService(
                 }
 
                 if (isKandidat) {
-                    val skjemavariant = if (enhet?.enhetId in pilotkontorerWithFritekst) {
-                        Skjemavariant.FLERVALG_FRITEKST_V4
-                    } else {
-                        Skjemavariant.FLERVALG_V3
+                    val skjemavariant = when (enhet?.enhetId) {
+                        in pilotkontorerWithFritekst -> {
+                            Skjemavariant.FLERVALG_FRITEKST_V4
+                        }
+                        in pilotkontorerWith4AlternativesForQuestion3 -> {
+                            Skjemavariant.FLERVALG_V4
+                        }
+                        else -> {
+                            Skjemavariant.FLERVALG_V3
+                        }
                     }
                     val kandidat = KartleggingssporsmalKandidat.create(
                         personident = stoppunkt.personident,
@@ -515,6 +521,12 @@ class KartleggingssporsmalService(
         )
         val ekskluderteKontorer = listOf(KONTOR_NAV_UTLAND)
         val pilotkontorerWithFritekst = listOf(KONTOR_NAV_SANDEFJORD, KONTOR_NAV_ASKER, KONTOR_NAV_SONDRE_NORDSTRAND)
+        val pilotkontorerWith4AlternativesForQuestion3 = listOf(
+            KONTOR_NAV_SYKEFRAVARSENTER_INNLANDET,
+            KONTOR_NAV_LERKENDAL,
+            KONTOR_NAV_FALKENBORG,
+            KONTOR_NAV_VARNES
+        )
         private const val OPPARBEIDE_NY_SYKEPENGERETT_WEEKS = 26L
     }
 }
