@@ -24,6 +24,7 @@ import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_TOO_OLD
 import no.nav.syfo.kartleggingssporsmal.domain.*
 import no.nav.syfo.kartleggingssporsmal.domain.KartleggingssporsmalKandidatStatusendring.Ferdigbehandlet.VurderingAlternativ
 import no.nav.syfo.kartleggingssporsmal.generators.createOppfolgingstilfelleFromKafka
+import no.nav.syfo.kartleggingssporsmal.generators.getBehandlendeEnhetDTO
 import no.nav.syfo.kartleggingssporsmal.infrastructure.database.KartleggingssporsmalRepository
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.*
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.EsyfovarselHendelse.HendelseType
@@ -731,6 +732,54 @@ class KartleggingssporsmalServiceTest {
             assertEquals(ARBEIDSTAKER_PERSONIDENT_FRITEKST_SKJEMA.value, kandidatStatusendringHendelse.personident)
             assertEquals(Skjemavariant.FLERVALG_FRITEKST_V4.name, kandidatStatusendringHendelse.skjemavariant)
         }
+
+        @ParameterizedTest(name = "processStoppunkter should use skjemavariant={1} for enhet={0}")
+        @MethodSource("no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalServiceTest#provideSkjemavariantScenarios")
+        fun `processStoppunkter should persist and publish expected skjemavariant by enhet`(
+            enhetId: String,
+            expectedSkjemavariant: Skjemavariant,
+        ) = runTest {
+            val oppfolgingstilfelle = createOppfolgingstilfelleFromKafka(
+                personident = ARBEIDSTAKER_PERSONIDENT,
+                tilfelleStart = LocalDate.now().minusDays(stoppunktStartIntervalDays),
+                antallSykedager = stoppunktStartIntervalDays.toInt() + 1,
+            )
+            val stoppunkt = KartleggingssporsmalStoppunkt.create(oppfolgingstilfelle)
+            assertNotNull(stoppunkt)
+
+            val behandlendeEnhetClient = mockk<IBehandlendeEnhetClient>()
+            coEvery { behandlendeEnhetClient.getEnhet(any(), oppfolgingstilfelle.personident) } returns getBehandlendeEnhetDTO(
+                geografiskEnhetId = enhetId,
+            )
+
+            val service = KartleggingssporsmalService(
+                behandlendeEnhetClient = behandlendeEnhetClient,
+                kartleggingssporsmalRepository = kartleggingssporsmalRepository,
+                oppfolgingstilfelleClient = ExternalMockEnvironment.instance.oppfolgingstilfelleClient,
+                esyfoVarselProducer = esyfovarselProducer,
+                kartleggingssporsmalKandidatProducer = kartleggingssporsmalKandidatProducer,
+                pdlClient = ExternalMockEnvironment.instance.pdlClient,
+                vedtak14aClient = ExternalMockEnvironment.instance.vedtak14aClient,
+                senOppfolgingService = senOppfolgingService,
+                isKandidatPublishingEnabled = true,
+            )
+
+            kartleggingssporsmalRepository.createStoppunkt(stoppunkt)
+
+            val results = service.processStoppunkter()
+
+            assertEquals(1, results.size)
+            assertTrue(results.first().isSuccess)
+
+            val stoppunktProcessed = results.first().getOrThrow()
+            val kandidat = database.getKandidatByStoppunktUUID(stoppunktProcessed.uuid)!!
+            assertEquals(expectedSkjemavariant, kandidat.skjemavariant)
+
+            val producerRecordSlot = slot<ProducerRecord<String, KartleggingssporsmalKandidatStatusRecord>>()
+            verify(exactly = 1) { mockKandidatProducer.send(capture(producerRecordSlot)) }
+            val kandidatStatusendringHendelse = producerRecordSlot.captured.value()
+            assertEquals(expectedSkjemavariant.name, kandidatStatusendringHendelse.skjemavariant)
+        }
     }
 
     @Nested
@@ -788,7 +837,7 @@ class KartleggingssporsmalServiceTest {
             assertEquals(Skjemavariant.FLERVALG_V2.name, kandidatHendelse.skjemavariant)
 
             val esyfovarselHendelse = producerRecordSlotVarsel.captured.value()
-            assertEquals(esyfovarselHendelse.type, HendelseType.SM_KARTLEGGINGSSPORSMAL)
+            assertEquals(HendelseType.SM_KARTLEGGINGSSPORSMAL, esyfovarselHendelse.type)
             assertTrue(esyfovarselHendelse.ferdigstill!!)
         }
 
@@ -1105,6 +1154,18 @@ class KartleggingssporsmalServiceTest {
             Arguments.of(ARBEIDSTAKER_PERSONIDENT_TILFELLE_DOD.value, "person is dod"),
             Arguments.of(ARBEIDSTAKER_PERSONIDENT_NO_ARBEIDSGIVER.value, "person is not arbeidstaker"),
             Arguments.of(ARBEIDSTAKER_PERSONIDENT_ANNEN_ENHET.value, "person has excluded enhet"),
+        )
+
+        @JvmStatic
+        fun provideSkjemavariantScenarios() = listOf(
+            Arguments.of("0491", Skjemavariant.FLERVALG_V4), // NAV Sykefravarsenter Innlandet
+            Arguments.of("5702", Skjemavariant.FLERVALG_V4), // NAV Lerkendal
+            Arguments.of("5701", Skjemavariant.FLERVALG_V4), // NAV Falkenborg
+            Arguments.of("1783", Skjemavariant.FLERVALG_V4), // NAV Varnes
+            Arguments.of("0710", Skjemavariant.FLERVALG_FRITEKST_V4), // NAV Sandefjord
+            Arguments.of("0220", Skjemavariant.FLERVALG_FRITEKST_V4), // NAV Asker
+            Arguments.of("0319", Skjemavariant.FLERVALG_FRITEKST_V4), // NAV Sondre Nordstrand
+            Arguments.of("0328", Skjemavariant.FLERVALG_V3), // NAV Grorud
         )
     }
 }
