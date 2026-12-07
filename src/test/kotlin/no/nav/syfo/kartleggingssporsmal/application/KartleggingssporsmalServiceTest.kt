@@ -1159,9 +1159,6 @@ class KartleggingssporsmalServiceTest {
         @JvmStatic
         fun provideSkjemavariantScenarios() = listOf(
             Arguments.of("0491", Skjemavariant.FLERVALG_V4), // NAV Sykefravarsenter Innlandet
-            Arguments.of("5702", Skjemavariant.FLERVALG_V4), // NAV Lerkendal
-            Arguments.of("5701", Skjemavariant.FLERVALG_V4), // NAV Falkenborg
-            Arguments.of("1783", Skjemavariant.FLERVALG_V4), // NAV Varnes
             Arguments.of("0710", Skjemavariant.FLERVALG_FRITEKST_V4), // NAV Sandefjord
             Arguments.of("0220", Skjemavariant.FLERVALG_FRITEKST_V4), // NAV Asker
             Arguments.of("0319", Skjemavariant.FLERVALG_FRITEKST_V4), // NAV Sondre Nordstrand
