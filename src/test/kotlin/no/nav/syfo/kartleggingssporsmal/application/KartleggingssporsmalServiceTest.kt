@@ -768,7 +768,7 @@ class KartleggingssporsmalServiceTest {
                 behandlendeEnhetClient = behandlendeEnhetClient,
                 kartleggingssporsmalRepository = kartleggingssporsmalRepository,
                 oppfolgingstilfelleClient = ExternalMockEnvironment.instance.oppfolgingstilfelleClient,
-                esyfoVarselProducer = esyfovarselProducer,
+                varselService = varselService,
                 kartleggingssporsmalKandidatProducer = kartleggingssporsmalKandidatProducer,
                 pdlClient = ExternalMockEnvironment.instance.pdlClient,
                 vedtak14aClient = ExternalMockEnvironment.instance.vedtak14aClient,
