@@ -521,6 +521,10 @@ class KartleggingssporsmalService(
         val pilotkontorerWithFritekst = listOf(KONTOR_NAV_SANDEFJORD, KONTOR_NAV_ASKER, KONTOR_NAV_SONDRE_NORDSTRAND)
         val pilotkontorerWith4AlternativesForQuestion3 = listOf(
             KONTOR_NAV_SYKEFRAVARSENTER_INNLANDET,
+            KONTOR_NAV_FALKENBORG,
+            KONTOR_NAV_LERKENDAL,
+            KONTOR_NAV_VARNES,
+            KONTOR_NAV_FOSEN,
         )
         private const val OPPARBEIDE_NY_SYKEPENGERETT_WEEKS = 26L
     }
