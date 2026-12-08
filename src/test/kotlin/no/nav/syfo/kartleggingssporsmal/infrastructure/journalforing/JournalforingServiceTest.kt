@@ -13,6 +13,7 @@ import no.nav.syfo.infrastructure.clients.pdfgen.BrevData
 import no.nav.syfo.infrastructure.clients.pdfgen.PdfGenClient
 import no.nav.syfo.infrastructure.clients.pdfgen.PdfModel
 import no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalService
+import no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalVarselService
 import no.nav.syfo.kartleggingssporsmal.domain.KartleggingssporsmalKandidat
 import no.nav.syfo.kartleggingssporsmal.domain.KartleggingssporsmalKandidatStatusendring
 import no.nav.syfo.kartleggingssporsmal.domain.KartleggingssporsmalStoppunkt
@@ -23,6 +24,7 @@ import no.nav.syfo.kartleggingssporsmal.infrastructure.clients.dokarkiv.Dokarkiv
 import no.nav.syfo.kartleggingssporsmal.infrastructure.clients.dokarkiv.dto.BrevkodeType
 import no.nav.syfo.kartleggingssporsmal.infrastructure.database.KartleggingssporsmalRepository
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.EsyfovarselHendelse
+import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.BudstikkaProducer
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.EsyfovarselProducer
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.KartleggingssporsmalKandidatProducer
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.KartleggingssporsmalKandidatStatusRecord
@@ -58,7 +60,13 @@ class JournalforingServiceTest {
     )
 
     private val mockEsyfoVarselProducer = mockk<KafkaProducer<String, EsyfovarselHendelse>>()
-    private val esyfovarselProducer = EsyfovarselProducer(mockEsyfoVarselProducer)
+    private val varselService = KartleggingssporsmalVarselService(
+        esyfovarselProducer = EsyfovarselProducer(mockEsyfoVarselProducer),
+        budstikkaProducer = BudstikkaProducer(
+            producer = mockk<KafkaProducer<String, String>>(relaxed = true),
+            kartleggingssporsmalUrl = externalMockEnvironment.environment.kartleggingssporsmalUrl,
+        ),
+    )
     private val mockKandidatProducer = mockk<KafkaProducer<String, KartleggingssporsmalKandidatStatusRecord>>()
     private val kartleggingssporsmalKandidatProducer = KartleggingssporsmalKandidatProducer(mockKandidatProducer)
 
@@ -66,7 +74,7 @@ class JournalforingServiceTest {
         behandlendeEnhetClient = externalMockEnvironment.behandlendeEnhetClient,
         kartleggingssporsmalRepository = kartleggingssporsmalRepository,
         oppfolgingstilfelleClient = externalMockEnvironment.oppfolgingstilfelleClient,
-        esyfoVarselProducer = esyfovarselProducer,
+        varselService = varselService,
         kartleggingssporsmalKandidatProducer = kartleggingssporsmalKandidatProducer,
         pdlClient = externalMockEnvironment.pdlClient,
         vedtak14aClient = externalMockEnvironment.vedtak14aClient,

@@ -22,7 +22,7 @@ class KartleggingssporsmalService(
     private val behandlendeEnhetClient: IBehandlendeEnhetClient,
     private val kartleggingssporsmalRepository: IKartleggingssporsmalRepository,
     private val oppfolgingstilfelleClient: IOppfolgingstilfelleClient,
-    private val esyfoVarselProducer: IEsyfovarselProducer,
+    private val varselService: KartleggingssporsmalVarselService,
     private val kartleggingssporsmalKandidatProducer: IKartleggingssporsmalKandidatProducer,
     private val pdlClient: IPdlClient,
     private val vedtak14aClient: IVedtak14aClient,
@@ -171,9 +171,8 @@ class KartleggingssporsmalService(
                     kartleggingssporsmalRepository.updatePublishedAtForKandidatStatusendring(kandidat)
                 }
 
-            esyfoVarselProducer.ferdigstillKartleggingssporsmalVarsel(mottattSvarKandidat)
-                .map { kandidat ->
-                    val ferdigstiltKandidat = kandidat.ferdigstillVarsel()
+            varselService.ferdigstillVarsel(mottattSvarKandidat)
+                .map { ferdigstiltKandidat ->
                     kartleggingssporsmalRepository.updateVarselFerdigstiltAtForKandidat(ferdigstiltKandidat)
                 }
         }
@@ -202,8 +201,7 @@ class KartleggingssporsmalService(
     }
 
     private suspend fun sendVarsel(kandidat: KartleggingssporsmalKandidat) {
-        val varsletKandidat = kandidat.varsle()
-        esyfoVarselProducer.sendKartleggingssporsmal(varsletKandidat).map {
+        varselService.sendVarsel(kandidat).map {
             kartleggingssporsmalRepository.updateVarsletAtForKandidat(it)
         }
     }

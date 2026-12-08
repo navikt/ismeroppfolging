@@ -3,11 +3,14 @@ package no.nav.syfo.kartleggingssporsmal.infrastructure.cronjob
 import io.mockk.*
 import kotlinx.coroutines.runBlocking
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT
+import no.nav.syfo.kartleggingssporsmal.application.IBudstikkaProducer
 import no.nav.syfo.kartleggingssporsmal.application.IEsyfovarselProducer
 import no.nav.syfo.kartleggingssporsmal.application.IKartleggingssporsmalRepository
+import no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalVarselService
 import no.nav.syfo.kartleggingssporsmal.domain.KartleggingssporsmalKandidat
 import no.nav.syfo.kartleggingssporsmal.domain.KartleggingssporsmalKandidatStatusendring
 import no.nav.syfo.kartleggingssporsmal.domain.Skjemavariant
+import no.nav.syfo.kartleggingssporsmal.domain.Varselsystem
 import org.junit.jupiter.api.*
 import org.junit.jupiter.api.Assertions.*
 import java.time.OffsetDateTime
@@ -16,10 +19,14 @@ class FerdigstillKartleggingssporsmalVarselCronjobTest {
 
     private val kartleggingssporsmalRepository = mockk<IKartleggingssporsmalRepository>()
     private val esyfovarselProducer = mockk<IEsyfovarselProducer>()
+    private val budstikkaProducer = mockk<IBudstikkaProducer>()
 
     private val cronjob = FerdigstillKartleggingssporsmalVarselCronjob(
         kartleggingssporsmalRepository = kartleggingssporsmalRepository,
-        esyfovarselProducer = esyfovarselProducer,
+        varselService = KartleggingssporsmalVarselService(
+            esyfovarselProducer = esyfovarselProducer,
+            budstikkaProducer = budstikkaProducer,
+        ),
     )
 
     @AfterEach
@@ -27,11 +34,13 @@ class FerdigstillKartleggingssporsmalVarselCronjobTest {
         clearAllMocks()
     }
 
-    private fun createVarsletKandidatMedSvarMottatt(): KartleggingssporsmalKandidat {
+    private fun createVarsletKandidatMedSvarMottatt(
+        varselsystem: Varselsystem = Varselsystem.ESYFOVARSEL,
+    ): KartleggingssporsmalKandidat {
         val kandidat = KartleggingssporsmalKandidat.create(
             personident = ARBEIDSTAKER_PERSONIDENT,
             skjemavariant = Skjemavariant.FLERVALG_V2,
-        ).copy(varsletAt = OffsetDateTime.now())
+        ).copy(varsletAt = OffsetDateTime.now(), varselsystem = varselsystem)
         return kandidat.registrerSvarMottatt(OffsetDateTime.now())
     }
 
@@ -56,6 +65,21 @@ class FerdigstillKartleggingssporsmalVarselCronjobTest {
 
             verify(exactly = 1) { esyfovarselProducer.ferdigstillKartleggingssporsmalVarsel(kandidat) }
             coVerify(exactly = 1) { kartleggingssporsmalRepository.updateVarselFerdigstiltAtForKandidat(any()) }
+        }
+
+        @Test
+        fun `ferdigstiller varsel i budstikka naar varselet ble sendt via budstikka`() {
+            val kandidat = createVarsletKandidatMedSvarMottatt(varselsystem = Varselsystem.BUDSTIKKA)
+            every { kartleggingssporsmalRepository.getKandidaterMedSvarUtenFerdigstiltVarsel() } returns listOf(kandidat)
+            every { budstikkaProducer.ferdigstillKartleggingssporsmalVarsel(kandidat) } returns Result.success(kandidat)
+            coEvery { kartleggingssporsmalRepository.updateVarselFerdigstiltAtForKandidat(any()) } returns Unit
+
+            val results = runBlocking { cronjob.run() }
+
+            assertTrue(results.single().isSuccess)
+            assertNotNull(results.single().getOrThrow().varselFerdigstiltAt)
+            verify(exactly = 1) { budstikkaProducer.ferdigstillKartleggingssporsmalVarsel(kandidat) }
+            verify(exactly = 0) { esyfovarselProducer.ferdigstillKartleggingssporsmalVarsel(any()) }
         }
 
         @Test
