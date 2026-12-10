@@ -47,8 +47,8 @@ class BudstikkaProducerTest {
             assertTrue(records.all { it.topic() == "team-esyfo.budstikka.v1" })
             assertTrue(records.all { it.eventId() != null })
             assertEquals(2, records.map { it.eventId() }.toSet().size)
-            assertTrue(records[0].value().contains(BudstikkaProducer.KARTLEGGINGSSPORSMAL_VARSEL_TEXT))
-            assertTrue(records[1].value().contains(BudstikkaProducer.MER_OPPFOLGING_MICROFRONTEND_ID))
+            assertTrue(records[0].value().contains(BudstikkaProducer.MER_OPPFOLGING_MICROFRONTEND_ID))
+            assertTrue(records[1].value().contains(BudstikkaProducer.KARTLEGGINGSSPORSMAL_VARSEL_TEXT))
         }
 
         @Test
