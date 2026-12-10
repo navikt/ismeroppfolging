@@ -27,6 +27,15 @@ class BudstikkaProducer(
 
         return runCatching {
             publish(
+                Budstikka.microfrontendEnable(
+                    eventId = kartleggingssporsmalKandidat.eventId(Operasjon.MICROFRONTEND_ENABLE),
+                    reference = reference,
+                    sykmeldt = sykmeldt,
+                    microfrontendId = MER_OPPFOLGING_MICROFRONTEND_ID,
+                    visibleUntil = visibleUntil,
+                )
+            )
+            publish(
                 Budstikka.brukervarselCreate(
                     eventId = kartleggingssporsmalKandidat.eventId(Operasjon.BRUKERVARSEL_CREATE),
                     reference = reference,
@@ -36,15 +45,6 @@ class BudstikkaProducer(
                     link = kartleggingssporsmalUrl,
                     visibleUntil = visibleUntil,
                     externalVarsling = ExternalNotification.smsAndEmail(smsText = KARTLEGGINGSSPORSMAL_SMS_TEXT),
-                )
-            )
-            publish(
-                Budstikka.microfrontendEnable(
-                    eventId = kartleggingssporsmalKandidat.eventId(Operasjon.MICROFRONTEND_ENABLE),
-                    reference = reference,
-                    sykmeldt = sykmeldt,
-                    microfrontendId = MER_OPPFOLGING_MICROFRONTEND_ID,
-                    visibleUntil = visibleUntil,
                 )
             )
             kartleggingssporsmalKandidat
