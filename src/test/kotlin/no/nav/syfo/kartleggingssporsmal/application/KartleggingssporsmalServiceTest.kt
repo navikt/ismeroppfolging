@@ -57,6 +57,17 @@ class KartleggingssporsmalServiceTest {
     private val mockEsyfoVarselProducer = mockk<KafkaProducer<String, EsyfovarselHendelse>>(relaxed = true)
     private val esyfovarselProducer = EsyfovarselProducer(mockEsyfoVarselProducer)
 
+    private val mockBudstikkaProducer = mockk<KafkaProducer<String, String>>(relaxed = true)
+    private val budstikkaProducer = BudstikkaProducer(
+        producer = mockBudstikkaProducer,
+        kartleggingssporsmalUrl = ExternalMockEnvironment.instance.environment.kartleggingssporsmalUrl,
+    )
+
+    private val varselService = KartleggingssporsmalVarselService(
+        esyfovarselProducer = esyfovarselProducer,
+        budstikkaProducer = budstikkaProducer,
+    )
+
     private val mockKandidatProducer = mockk<KafkaProducer<String, KartleggingssporsmalKandidatStatusRecord>>(relaxed = true)
     private val kartleggingssporsmalKandidatProducer = KartleggingssporsmalKandidatProducer(mockKandidatProducer)
 
@@ -66,7 +77,7 @@ class KartleggingssporsmalServiceTest {
         behandlendeEnhetClient = ExternalMockEnvironment.instance.behandlendeEnhetClient,
         kartleggingssporsmalRepository = kartleggingssporsmalRepository,
         oppfolgingstilfelleClient = ExternalMockEnvironment.instance.oppfolgingstilfelleClient,
-        esyfoVarselProducer = esyfovarselProducer,
+        varselService = varselService,
         kartleggingssporsmalKandidatProducer = kartleggingssporsmalKandidatProducer,
         pdlClient = ExternalMockEnvironment.instance.pdlClient,
         vedtak14aClient = ExternalMockEnvironment.instance.vedtak14aClient,
@@ -78,7 +89,7 @@ class KartleggingssporsmalServiceTest {
         behandlendeEnhetClient = ExternalMockEnvironment.instance.behandlendeEnhetClient,
         kartleggingssporsmalRepository = kartleggingssporsmalRepository,
         oppfolgingstilfelleClient = ExternalMockEnvironment.instance.oppfolgingstilfelleClient,
-        esyfoVarselProducer = esyfovarselProducer,
+        varselService = varselService,
         kartleggingssporsmalKandidatProducer = kartleggingssporsmalKandidatProducer,
         pdlClient = ExternalMockEnvironment.instance.pdlClient,
         vedtak14aClient = ExternalMockEnvironment.instance.vedtak14aClient,
@@ -91,6 +102,7 @@ class KartleggingssporsmalServiceTest {
         database.resetDatabase()
         coEvery { mockKandidatProducer.send(any()) } returns mockk<Future<RecordMetadata>>(relaxed = true)
         coEvery { mockEsyfoVarselProducer.send(any()) } returns mockk<Future<RecordMetadata>>(relaxed = true)
+        coEvery { mockBudstikkaProducer.send(any()) } returns mockk<Future<RecordMetadata>>(relaxed = true)
     }
 
     val stoppunktStartIntervalDays = 6L * DAYS_IN_WEEK
@@ -409,7 +421,7 @@ class KartleggingssporsmalServiceTest {
             assertNull(kandidat.varsletAt)
             assertNull(kandidatStatus.publishedAt)
             verify(exactly = 0) { mockKandidatProducer.send(any()) }
-            verify(exactly = 0) { mockEsyfoVarselProducer.send(any()) }
+            verify(exactly = 0) { mockBudstikkaProducer.send(any()) }
 
             val dbStoppunkt = database.getKartleggingssporsmalStoppunkt().first()
             assertEquals(kandidat.personident, dbStoppunkt.personident)
@@ -451,11 +463,11 @@ class KartleggingssporsmalServiceTest {
             assertEquals(KandidatStatus.KANDIDAT.name, record.status)
             assertEquals(kandidat.skjemavariant.name, record.skjemavariant)
 
-            val producerEsyfoRecordSlot = slot<ProducerRecord<String, EsyfovarselHendelse>>()
-            verify(exactly = 1) { mockEsyfoVarselProducer.send(capture(producerEsyfoRecordSlot)) }
-            val recordEsyfoVarsel = producerEsyfoRecordSlot.captured.value()
-            assertEquals(kandidat.personident.value, (recordEsyfoVarsel as ArbeidstakerHendelse).arbeidstakerFnr)
-            assertEquals(HendelseType.SM_KARTLEGGINGSSPORSMAL, recordEsyfoVarsel.type)
+            assertEquals(Varselsystem.BUDSTIKKA, kandidat.varselsystem)
+            val budstikkaRecords = mutableListOf<ProducerRecord<String, String>>()
+            verify(exactly = 2) { mockBudstikkaProducer.send(capture(budstikkaRecords)) }
+            assertTrue(budstikkaRecords.all { it.topic() == "team-esyfo.budstikka.v1" })
+            verify(exactly = 0) { mockEsyfoVarselProducer.send(any()) }
 
             val dbStoppunkt = database.getKartleggingssporsmalStoppunkt().first()
             assertEquals(kandidat.personident, dbStoppunkt.personident)
@@ -490,7 +502,7 @@ class KartleggingssporsmalServiceTest {
             assertNull(kandidat.varsletAt)
             assertNull(kandidatStatus.publishedAt)
             verify(exactly = 0) { mockKandidatProducer.send(any()) }
-            verify(exactly = 0) { mockEsyfoVarselProducer.send(any()) }
+            verify(exactly = 0) { mockBudstikkaProducer.send(any()) }
 
             val dbStoppunkt = database.getKartleggingssporsmalStoppunkt().first()
             assertEquals(kandidat.personident, dbStoppunkt.personident)
@@ -664,7 +676,7 @@ class KartleggingssporsmalServiceTest {
             assertNotNull(dbStoppunkt.processedAt)
 
             verify(exactly = 1) { mockKandidatProducer.send(any()) }
-            verify(exactly = 1) { mockEsyfoVarselProducer.send(any()) }
+            verify(exactly = 2) { mockBudstikkaProducer.send(any()) }
         }
 
         @Test
@@ -698,7 +710,7 @@ class KartleggingssporsmalServiceTest {
             assertNotNull(dbStoppunkt.processedAt)
 
             verify(exactly = 0) { mockKandidatProducer.send(any()) }
-            verify(exactly = 0) { mockEsyfoVarselProducer.send(any()) }
+            verify(exactly = 0) { mockBudstikkaProducer.send(any()) }
         }
 
         @ParameterizedTest(name = "processStoppunkter should use skjemavariant={1} for enhet={0}")
@@ -724,7 +736,7 @@ class KartleggingssporsmalServiceTest {
                 behandlendeEnhetClient = behandlendeEnhetClient,
                 kartleggingssporsmalRepository = kartleggingssporsmalRepository,
                 oppfolgingstilfelleClient = ExternalMockEnvironment.instance.oppfolgingstilfelleClient,
-                esyfoVarselProducer = esyfovarselProducer,
+                varselService = varselService,
                 kartleggingssporsmalKandidatProducer = kartleggingssporsmalKandidatProducer,
                 pdlClient = ExternalMockEnvironment.instance.pdlClient,
                 vedtak14aClient = ExternalMockEnvironment.instance.vedtak14aClient,
@@ -858,6 +870,39 @@ class KartleggingssporsmalServiceTest {
                 mockKandidatProducer.send(any())
                 mockEsyfoVarselProducer.send(any())
             }
+        }
+
+        @Test
+        fun `registrerSvar should ferdigstille varsel in budstikka when varsel was sent via budstikka`() = runTest {
+            val oppfolgingstilfelle = createOppfolgingstilfelleFromKafka(
+                tilfelleStart = LocalDate.now().minusDays(stoppunktStartIntervalDays),
+                antallSykedager = stoppunktStartIntervalDays.toInt() + 1,
+            )
+            val stoppunkt = KartleggingssporsmalStoppunkt.create(oppfolgingstilfelle)
+            assertNotNull(stoppunkt)
+
+            kartleggingssporsmalRepository.createStoppunkt(stoppunkt)
+            val createdStoppunkt = database.getKartleggingssporsmalStoppunkt().first()
+
+            val kandidat = KartleggingssporsmalKandidat.create(
+                personident = ARBEIDSTAKER_PERSONIDENT,
+                skjemavariant = Skjemavariant.FLERVALG_V2,
+            ).varsle()
+            val createdKandidat = kartleggingssporsmalRepository.createKandidatAndMarkStoppunktAsProcessed(
+                kandidat = kandidat,
+                stoppunktId = createdStoppunkt.id,
+            )
+
+            kartleggingssporsmalService.registrerSvar(
+                kandidatUuid = createdKandidat.uuid,
+                svarAt = OffsetDateTime.now(),
+                svarId = UUID.randomUUID(),
+            )
+
+            val fetchedKandidat = kartleggingssporsmalRepository.getKandidat(createdKandidat.uuid)
+            assertNotNull(fetchedKandidat?.varselFerdigstiltAt)
+            verify(exactly = 1) { mockBudstikkaProducer.send(any()) }
+            verify(exactly = 0) { mockEsyfoVarselProducer.send(any()) }
         }
 
         @Test
@@ -1016,7 +1061,7 @@ class KartleggingssporsmalServiceTest {
             assertNotNull(fetchedKandidat?.varsletAt)
 
             verify(exactly = 1) { mockKandidatProducer.send(any()) }
-            verify(exactly = 1) { mockEsyfoVarselProducer.send(any()) }
+            verify(exactly = 2) { mockBudstikkaProducer.send(any()) }
         }
 
         @Test
@@ -1050,7 +1095,7 @@ class KartleggingssporsmalServiceTest {
             assertNotNull(fetchedKandidat?.varsletAt)
 
             verify(exactly = 0) { mockKandidatProducer.send(any()) }
-            verify(exactly = 1) { mockEsyfoVarselProducer.send(any()) }
+            verify(exactly = 2) { mockBudstikkaProducer.send(any()) }
         }
 
         @Test
@@ -1078,7 +1123,7 @@ class KartleggingssporsmalServiceTest {
 
             assertTrue(results.isEmpty())
             verify(exactly = 0) { mockKandidatProducer.send(any()) }
-            verify(exactly = 0) { mockEsyfoVarselProducer.send(any()) }
+            verify(exactly = 0) { mockBudstikkaProducer.send(any()) }
         }
 
         @Test
@@ -1107,7 +1152,7 @@ class KartleggingssporsmalServiceTest {
             assertEquals(0, results.size)
 
             verify(exactly = 0) { mockKandidatProducer.send(any()) }
-            verify(exactly = 0) { mockEsyfoVarselProducer.send(any()) }
+            verify(exactly = 0) { mockBudstikkaProducer.send(any()) }
         }
     }
 

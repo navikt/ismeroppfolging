@@ -3,6 +3,7 @@ import com.adarshr.gradle.testlogger.theme.ThemeType
 group = "no.nav.syfo"
 version = "0.0.1"
 
+val budstikkaKontraktVersion = "0.7.0"
 val confluent = "8.4.0"
 val flywayVersion = "11.19.0"
 val hikariVersion = "7.1.0"
@@ -29,6 +30,7 @@ plugins {
 repositories {
     mavenCentral()
     maven(url = "https://packages.confluent.io/maven/")
+    maven(url = "https://github-package-registry-mirror.gc.nav.no/cached/maven-release")
 }
 
 dependencies {
@@ -66,6 +68,7 @@ dependencies {
     }
 
     implementation("org.apache.kafka:kafka_2.13:$kafkaVersion", excludeLog4j)
+    implementation("no.nav.syfo:budstikka-kontrakt:$budstikkaKontraktVersion")
     constraints {
         implementation("at.yawk.lz4:lz4-java") {
             version {

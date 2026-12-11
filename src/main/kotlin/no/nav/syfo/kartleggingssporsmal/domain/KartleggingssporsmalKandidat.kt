@@ -15,6 +15,7 @@ import java.util.*
  * @property varsletAt tidspunktet kandidaten fikk tilsendt kartleggingsspørsmål
  * @property journalpostId er id'en fra journalposten som ble opprettet når kartleggingsspørsmål ble sendt
  * @property skjemavariant forteller hvilket spørsmålskjema den sykmeldte får tilsendt og skal svare på
+ * @property varselsystem forteller hvilket system varselet ble sendt via, og dermed hvor det skal ferdigstilles
  */
 data class KartleggingssporsmalKandidat(
     val uuid: UUID,
@@ -26,6 +27,7 @@ data class KartleggingssporsmalKandidat(
     val journalpostId: JournalpostId? = null,
     val skjemavariant: Skjemavariant,
     val shouldSendVarsel: Boolean,
+    val varselsystem: Varselsystem? = null,
 ) {
 
     fun registrerSvarMottatt(svarAt: OffsetDateTime): KartleggingssporsmalKandidat {
@@ -57,7 +59,7 @@ data class KartleggingssporsmalKandidat(
         )
     }
 
-    fun varsle() = this.copy(varsletAt = nowUTC())
+    fun varsle() = this.copy(varsletAt = nowUTC(), varselsystem = Varselsystem.BUDSTIKKA)
 
     fun ferdigstillVarsel() = this.copy(varselFerdigstiltAt = nowUTC())
 
