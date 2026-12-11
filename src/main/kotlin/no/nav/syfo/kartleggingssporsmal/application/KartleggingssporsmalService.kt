@@ -45,7 +45,8 @@ class KartleggingssporsmalService(
         }
 
         if (shouldProcess(behandlendeEnhet?.enhetId)) {
-            val kartleggingssporsmalStoppunkt: KartleggingssporsmalStoppunkt? = KartleggingssporsmalStoppunkt.create(oppfolgingstilfelle)
+            val kartleggingssporsmalStoppunkt: KartleggingssporsmalStoppunkt? =
+                KartleggingssporsmalStoppunkt.create(oppfolgingstilfelle)
 
             if (kartleggingssporsmalStoppunkt != null) {
                 kartleggingssporsmalRepository.createStoppunkt(stoppunkt = kartleggingssporsmalStoppunkt)
@@ -100,12 +101,10 @@ class KartleggingssporsmalService(
 
                 if (isKandidat) {
                     val skjemavariant = when (enhet?.enhetId) {
-                        in pilotkontorerWithFritekst -> {
-                            Skjemavariant.FLERVALG_FRITEKST_V4
-                        }
                         in pilotkontorerWith4AlternativesForQuestion3 -> {
                             Skjemavariant.FLERVALG_V4
                         }
+
                         else -> {
                             Skjemavariant.FLERVALG_V3
                         }
@@ -132,6 +131,7 @@ class KartleggingssporsmalService(
         when {
             !isKandidatPublishingEnabled ->
                 log.info("Kandidat publishing is disabled, not sending kandidat with uuid ${kandidat.uuid} to kafka topic")
+
             kandidat.shouldSendVarsel ->
                 kartleggingssporsmalKandidatProducer.send(kandidat = kandidat).map {
                     kartleggingssporsmalRepository.updatePublishedAtForKandidatStatusendring(kandidat)
@@ -191,14 +191,16 @@ class KartleggingssporsmalService(
         vurderingFritekst: String? = null,
     ): KartleggingssporsmalKandidat {
         val existingKandidat =
-            kartleggingssporsmalRepository.getKandidat(uuid) ?: throw IllegalArgumentException("Kandidat med uuid $uuid finnes ikke")
+            kartleggingssporsmalRepository.getKandidat(uuid)
+                ?: throw IllegalArgumentException("Kandidat med uuid $uuid finnes ikke")
         val ferdigbehandletKandidat = existingKandidat.ferdigbehandleVurdering(
             veilederident = veilederident,
             vurderingAlternativ = vurderingAlternativ,
             vurderingFritekst = vurderingFritekst,
         )
 
-        val updatedKandidat = kartleggingssporsmalRepository.createKandidatStatusendring(kandidat = ferdigbehandletKandidat)
+        val updatedKandidat =
+            kartleggingssporsmalRepository.createKandidatStatusendring(kandidat = ferdigbehandletKandidat)
         kartleggingssporsmalKandidatProducer.send(updatedKandidat)
             .map { kandidat ->
                 kartleggingssporsmalRepository.updatePublishedAtForKandidatStatusendring(kandidat)
@@ -263,7 +265,8 @@ class KartleggingssporsmalService(
 
     private fun hasFewDaysLeftInOppfolgingstilfelle(oppfolgingstilfelle: Oppfolgingstilfelle): Boolean =
         oppfolgingstilfelle.durationInDays() <= KARTLEGGINGSSPORSMAL_STOPPUNKT_LIMIT_DAYS_EVEN_IF_FEW_DAYS_LEFT &&
-            oppfolgingstilfelle.tilfelleEnd <= LocalDate.now().plusDays(KARTLEGGINGSSPORSMAL_MINIMUM_NUMBER_OF_DAYS_LEFT_IN_OPPFOLGINGSTILFELLE)
+            oppfolgingstilfelle.tilfelleEnd <= LocalDate.now()
+            .plusDays(KARTLEGGINGSSPORSMAL_MINIMUM_NUMBER_OF_DAYS_LEFT_IN_OPPFOLGINGSTILFELLE)
 
     private fun hasGjeldende14aVedtak(vedtak14a: Vedtak14aResponseDTO?): Boolean = vedtak14a != null
 
@@ -515,10 +518,9 @@ class KartleggingssporsmalService(
             KONTOR_TROMS_FINNMARK_EGNE_ANSATTE,
             KONTOR_VESTLAND_EGNE_ANSATTE,
             KONTOR_VEST_VIKEN_EGNE_ANSATTE,
-            KONTOR_NAV_VERDAL
+            KONTOR_NAV_VERDAL,
         )
         val ekskluderteKontorer = listOf(KONTOR_NAV_UTLAND)
-        val pilotkontorerWithFritekst = listOf(KONTOR_NAV_SANDEFJORD, KONTOR_NAV_ASKER, KONTOR_NAV_SONDRE_NORDSTRAND)
         val pilotkontorerWith4AlternativesForQuestion3 = listOf(
             KONTOR_NAV_SYKEFRAVARSENTER_INNLANDET,
             KONTOR_NAV_FALKENBORG,

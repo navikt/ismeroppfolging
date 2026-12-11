@@ -2,7 +2,7 @@ package no.nav.syfo
 
 import no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalService
 import no.nav.syfo.shared.domain.Personident
-import java.util.UUID
+import java.util.*
 
 object UserConstants {
     val ARBEIDSTAKER_PERSONIDENT = Personident("12345678910")
@@ -23,7 +23,6 @@ object UserConstants {
     val ARBEIDSTAKER_PERSONIDENT_NO_FODSELSDATO = Personident("12311111111")
     val ARBEIDSTAKER_PERSONIDENT_ONLY_FODSELSAAR = Personident("12311111199")
     val ARBEIDSTAKER_PERSONIDENT_PDL_FAILS = Personident("11111111666")
-    val ARBEIDSTAKER_PERSONIDENT_FRITEKST_SKJEMA = Personident("55667788990")
     val EXISTING_EKSTERN_REFERANSE_UUID: UUID = UUID.fromString("e7e8e9e0-e1e2-e3e4-e5e6-e7e8e9e0e1e2")
     val FAILING_EKSTERN_REFERANSE_UUID: UUID = UUID.randomUUID()
     val PDF_DOKUMENT = byteArrayOf(0x2E, 0x28)
@@ -34,7 +33,6 @@ object UserConstants {
     val VALID_PILOTKONTOR = KartleggingssporsmalService.pilotkontorerMedVarsel.first()
     const val KONTOR_UTEN_VARSEL = "4444"
     const val EKSKLUDERT_KONTOR = KartleggingssporsmalService.KONTOR_NAV_UTLAND
-    val VALID_PILOTKONTOR_FRITEKST = KartleggingssporsmalService.pilotkontorerWithFritekst.first()
     const val PERSON_FORNAVN = "Fornavn"
     const val PERSON_MELLOMNAVN = "Mellomnavn"
     const val PERSON_ETTERNAVN = "Etternavnesen"

@@ -10,14 +10,13 @@ import no.nav.syfo.UserConstants
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_ANNEN_ENHET
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_ERROR
-import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_FRITEKST_SKJEMA
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_HAS_14A
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_INACTIVE
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_NO_ARBEIDSGIVER
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_PILOT_UTEN_UTSENDING
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_TILFELLE_DOD
-import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_TILFELLE_SHORT
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_TILFELLE_ENDED
+import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_TILFELLE_SHORT
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_TILFELLE_SHORT_DURATION_LEFT
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_TILFELLE_SHORT_DURATION_LEFT_BUT_LONG
 import no.nav.syfo.UserConstants.ARBEIDSTAKER_PERSONIDENT_TOO_OLD
@@ -714,37 +713,6 @@ class KartleggingssporsmalServiceTest {
             verify(exactly = 0) { mockBudstikkaProducer.send(any()) }
         }
 
-        @Test
-        fun `processStoppunkter should create kandidat with FLERVALG_FRITEKST_V3 for KONTOR_NAV_SANDEFJORD enhet`() = runTest {
-            val oppfolgingstilfelle = createOppfolgingstilfelleFromKafka(
-                personident = ARBEIDSTAKER_PERSONIDENT_FRITEKST_SKJEMA,
-                tilfelleStart = LocalDate.now().minusDays(stoppunktStartIntervalDays),
-                antallSykedager = stoppunktStartIntervalDays.toInt() + 1,
-            )
-            val stoppunkt = KartleggingssporsmalStoppunkt.create(oppfolgingstilfelle)
-            assertNotNull(stoppunkt)
-
-            kartleggingssporsmalRepository.createStoppunkt(stoppunkt)
-
-            val results = kartleggingssporsmalServiceWithKandidatPublishingEnabled.processStoppunkter()
-
-            assertEquals(1, results.size)
-            assertTrue(results.first().isSuccess)
-
-            val stoppunktProcessed = results.first().getOrThrow()
-            val kandidat = database.getKandidatByStoppunktUUID(stoppunktProcessed.uuid)!!
-            assertEquals(Skjemavariant.FLERVALG_FRITEKST_V4, kandidat.skjemavariant)
-
-            val producerRecordSlot = slot<ProducerRecord<String, KartleggingssporsmalKandidatStatusRecord>>()
-            verify(exactly = 1) {
-                mockKandidatProducer.send(capture(producerRecordSlot))
-            }
-
-            val kandidatStatusendringHendelse = producerRecordSlot.captured.value()
-            assertEquals(ARBEIDSTAKER_PERSONIDENT_FRITEKST_SKJEMA.value, kandidatStatusendringHendelse.personident)
-            assertEquals(Skjemavariant.FLERVALG_FRITEKST_V4.name, kandidatStatusendringHendelse.skjemavariant)
-        }
-
         @ParameterizedTest(name = "processStoppunkter should use skjemavariant={1} for enhet={0}")
         @MethodSource("no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalServiceTest#provideSkjemavariantScenarios")
         fun `processStoppunkter should persist and publish expected skjemavariant by enhet`(
@@ -1208,9 +1176,9 @@ class KartleggingssporsmalServiceTest {
             Arguments.of("5702", Skjemavariant.FLERVALG_V4), // NAV Lerkendal
             Arguments.of("1783", Skjemavariant.FLERVALG_V4), // NAV Værnes
             Arguments.of("1630", Skjemavariant.FLERVALG_V4), // NAV Fosen
-            Arguments.of("0710", Skjemavariant.FLERVALG_FRITEKST_V4), // NAV Sandefjord
-            Arguments.of("0220", Skjemavariant.FLERVALG_FRITEKST_V4), // NAV Asker
-            Arguments.of("0319", Skjemavariant.FLERVALG_FRITEKST_V4), // NAV Sondre Nordstrand
+            Arguments.of("0710", Skjemavariant.FLERVALG_V3), // NAV Sandefjord
+            Arguments.of("0220", Skjemavariant.FLERVALG_V3), // NAV Asker
+            Arguments.of("0319", Skjemavariant.FLERVALG_V3), // NAV Sondre Nordstrand
             Arguments.of("0328", Skjemavariant.FLERVALG_V3), // NAV Grorud
         )
     }
