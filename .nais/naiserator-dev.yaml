@@ -121,6 +121,8 @@ spec:
       value: "http://isoppfolgingstilfelle"
     - name: IS_JOURNALFORING_RETRY_ENABLED
       value: "false"
+    - name: BASE_URL_NAV_EKSTERN
+      value: "https://www.ekstern.dev.nav.no"
     - name: IS_KANDIDAT_PUBLISHING_ENABLED
       value: "true"
     - name: IS_KANDIDAT_V2_PUBLISHING_ENABLED

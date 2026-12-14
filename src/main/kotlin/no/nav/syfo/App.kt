@@ -8,6 +8,7 @@ import io.ktor.server.netty.*
 import no.nav.syfo.infrastructure.clients.pdfgen.PdfGenClient
 import no.nav.syfo.kartleggingssporsmal.application.IJournalforingService
 import no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalService
+import no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalVarselService
 import no.nav.syfo.kartleggingssporsmal.infrastructure.clients.behandlendeenhet.BehandlendeEnhetClient
 import no.nav.syfo.kartleggingssporsmal.infrastructure.clients.dokarkiv.DokarkivClient
 import no.nav.syfo.kartleggingssporsmal.infrastructure.clients.oppfolgingstilfelle.OppfolgingstilfelleClient
@@ -17,6 +18,7 @@ import no.nav.syfo.kartleggingssporsmal.infrastructure.cronjob.JournalforKartleg
 import no.nav.syfo.kartleggingssporsmal.infrastructure.cronjob.FerdigstillKartleggingssporsmalVarselCronjob
 import no.nav.syfo.kartleggingssporsmal.infrastructure.cronjob.KandidatStoppunktCronjob
 import no.nav.syfo.kartleggingssporsmal.infrastructure.database.KartleggingssporsmalRepository
+import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.BudstikkaProducer
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.EsyfovarselHendelseSerializer
 import no.nav.syfo.kartleggingssporsmal.infrastructure.journalforing.JournalforingService
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.EsyfovarselProducer
@@ -45,6 +47,7 @@ import no.nav.syfo.shared.infrastructure.database.databaseModule
 import no.nav.syfo.shared.infrastructure.kafka.identhendelse.kafka.launchKafkaTaskIdenthendelse
 import no.nav.syfo.shared.infrastructure.kafka.kafkaAivenProducerConfig
 import org.apache.kafka.clients.producer.KafkaProducer
+import org.apache.kafka.common.serialization.StringSerializer
 import org.slf4j.LoggerFactory
 
 const val applicationPort = 8080
@@ -91,6 +94,16 @@ fun main() {
         producer = KafkaProducer(
             kafkaAivenProducerConfig<EsyfovarselHendelseSerializer>(kafkaEnvironment = environment.kafka)
         )
+    )
+    val budstikkaProducer = BudstikkaProducer(
+        producer = KafkaProducer(
+            kafkaAivenProducerConfig<StringSerializer>(kafkaEnvironment = environment.kafka)
+        ),
+        kartleggingssporsmalUrl = environment.kartleggingssporsmalUrl,
+    )
+    val kartleggingssporsmalVarselService = KartleggingssporsmalVarselService(
+        esyfovarselProducer = esyfovarselProducer,
+        budstikkaProducer = budstikkaProducer,
     )
     val kartleggingssporsmalKandidatProducer = KartleggingssporsmalKandidatProducer(
         producer = KafkaProducer(
@@ -144,7 +157,7 @@ fun main() {
                 behandlendeEnhetClient = behandlendeEnhetClient,
                 kartleggingssporsmalRepository = kartleggingssporsmalRepository,
                 oppfolgingstilfelleClient = oppfolgingstilfelleClient,
-                esyfoVarselProducer = esyfovarselProducer,
+                varselService = kartleggingssporsmalVarselService,
                 kartleggingssporsmalKandidatProducer = kartleggingssporsmalKandidatProducer,
                 pdlClient = pdlClient,
                 vedtak14aClient = vedtak14aClient,
@@ -182,7 +195,7 @@ fun main() {
                     KandidatStoppunktCronjob(kartleggingssporsmalService),
                     JournalforKartleggingssporsmalCronjob(journalforingService),
                     PublishKartleggingssporsmalKandidatV2Cronjob(kandidatV2PublishService),
-                    FerdigstillKartleggingssporsmalVarselCronjob(kartleggingssporsmalRepository, esyfovarselProducer),
+                    FerdigstillKartleggingssporsmalVarselCronjob(kartleggingssporsmalRepository, kartleggingssporsmalVarselService),
                 )
 
                 launchCronjobs(

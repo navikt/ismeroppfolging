@@ -4,7 +4,9 @@ import io.ktor.server.application.*
 import io.mockk.mockk
 import no.nav.syfo.ExternalMockEnvironment
 import no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalService
+import no.nav.syfo.kartleggingssporsmal.application.KartleggingssporsmalVarselService
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.EsyfovarselHendelse
+import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.BudstikkaProducer
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.EsyfovarselProducer
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.KartleggingssporsmalKandidatProducer
 import no.nav.syfo.kartleggingssporsmal.infrastructure.kafka.KartleggingssporsmalKandidatStatusRecord
@@ -29,7 +31,13 @@ fun Application.testApiModule(
     )
 
     val mockEsyfoVarselProducer = mockk<KafkaProducer<String, EsyfovarselHendelse>>()
-    val esyfovarselProducer = EsyfovarselProducer(mockEsyfoVarselProducer)
+    val varselService = KartleggingssporsmalVarselService(
+        esyfovarselProducer = EsyfovarselProducer(mockEsyfoVarselProducer),
+        budstikkaProducer = BudstikkaProducer(
+            producer = mockk<KafkaProducer<String, String>>(relaxed = true),
+            kartleggingssporsmalUrl = externalMockEnvironment.environment.kartleggingssporsmalUrl,
+        ),
+    )
 
     val mockKandidatProducer = mockk<KafkaProducer<String, KartleggingssporsmalKandidatStatusRecord>>()
     val kartleggingssporsmalKandidatProducer = KartleggingssporsmalKandidatProducer(mockKandidatProducer)
@@ -38,7 +46,7 @@ fun Application.testApiModule(
         behandlendeEnhetClient = externalMockEnvironment.behandlendeEnhetClient,
         kartleggingssporsmalRepository = externalMockEnvironment.kartleggingssporsmalRepository,
         oppfolgingstilfelleClient = externalMockEnvironment.oppfolgingstilfelleClient,
-        esyfoVarselProducer = esyfovarselProducer,
+        varselService = varselService,
         kartleggingssporsmalKandidatProducer = kartleggingssporsmalKandidatProducer,
         pdlClient = externalMockEnvironment.pdlClient,
         vedtak14aClient = externalMockEnvironment.vedtak14aClient,

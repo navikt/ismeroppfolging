@@ -65,6 +65,7 @@ fun testEnvironment() = Environment(
     electorPath = "electorPath",
     isJournalforingRetryEnabled = true,
     isKandidatPublishingEnabled = true,
+    kartleggingssporsmalUrl = "https://www.ekstern.dev.nav.no/syk/kartleggingssporsmal",
 )
 
 fun testAppState() = ApplicationState(

@@ -10,7 +10,6 @@ import org.apache.kafka.clients.producer.RecordMetadata
 import org.junit.jupiter.api.*
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assertions.assertNull
 import java.util.concurrent.Future
 
 class EsyfovarselProducerTest {
@@ -24,53 +23,6 @@ class EsyfovarselProducerTest {
         coEvery {
             kafkaProducer.send(any())
         } returns mockk<Future<RecordMetadata>>(relaxed = true)
-    }
-
-    @Nested
-    @DisplayName("Send varsel")
-    inner class SendVarsel {
-
-        @Test
-        fun `sendKartleggingssporsmal should send varsel`() {
-            val kandidat = KartleggingssporsmalKandidat.create(
-                personident = ARBEIDSTAKER_PERSONIDENT,
-                skjemavariant = Skjemavariant.FLERVALG_V2,
-            )
-
-            val result = esyfovarselProducer.sendKartleggingssporsmal(kandidat)
-
-            assertTrue(result.isSuccess)
-
-            val producerRecordSlot = slot<ProducerRecord<String, EsyfovarselHendelse>>()
-            verify(exactly = 1) {
-                kafkaProducer.send(capture(producerRecordSlot))
-            }
-
-            val esyfovarselHendelse = producerRecordSlot.captured.value()
-            assertEquals(esyfovarselHendelse.type, EsyfovarselHendelse.HendelseType.SM_KARTLEGGINGSSPORSMAL)
-            assertNull(esyfovarselHendelse.ferdigstill)
-        }
-
-        @Test
-        fun `sendKartleggingssporsmal should handle failure`() {
-            coEvery {
-                kafkaProducer.send(any())
-            } throws RuntimeException("Kafka error")
-
-            val kandidat = KartleggingssporsmalKandidat.create(
-                personident = ARBEIDSTAKER_PERSONIDENT,
-                skjemavariant = Skjemavariant.FLERVALG_V2,
-            )
-
-            val result = esyfovarselProducer.sendKartleggingssporsmal(kandidat)
-
-            assertTrue(result.isFailure)
-
-            val producerRecordSlot = slot<ProducerRecord<String, EsyfovarselHendelse>>()
-            verify(exactly = 1) {
-                kafkaProducer.send(capture(producerRecordSlot))
-            }
-        }
     }
 
     @Nested

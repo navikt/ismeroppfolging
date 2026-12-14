@@ -16,32 +16,8 @@ class EsyfovarselProducer(
 ) : IEsyfovarselProducer {
 
     /**
-     * Sender kartleggingssporsmal varsel til esyfovarsel topic.
-     *
-     * NB: Sjekk at detaljer stemmer i `esyfovarsel` før producer taes i bruk.
+     * Ferdigstiller kartleggingssporsmal-varsler som ble sendt via esyfovarsel før overgangen til Budstikka.
      */
-    override fun sendKartleggingssporsmal(kartleggingssporsmalKandidat: KartleggingssporsmalKandidat): Result<KartleggingssporsmalKandidat> {
-        val varselHendelse = ArbeidstakerHendelse(
-            type = EsyfovarselHendelse.HendelseType.SM_KARTLEGGINGSSPORSMAL,
-            arbeidstakerFnr = kartleggingssporsmalKandidat.personident.value,
-        )
-        val personidentUuid = UUID.nameUUIDFromBytes(kartleggingssporsmalKandidat.personident.value.toByteArray())
-
-        return try {
-            producer.send(
-                ProducerRecord(
-                    ESYFOVARSEL_TOPIC,
-                    personidentUuid.toString(),
-                    varselHendelse,
-                )
-            ).get()
-            Result.success(kartleggingssporsmalKandidat)
-        } catch (e: Exception) {
-            log.error("Exception was thrown when attempting to send kartleggingssporsmal varsel (uuid: ${kartleggingssporsmalKandidat.uuid}) to esyfovarsel.", e)
-            Result.failure(e)
-        }
-    }
-
     override fun ferdigstillKartleggingssporsmalVarsel(kartleggingssporsmalKandidat: KartleggingssporsmalKandidat): Result<KartleggingssporsmalKandidat> {
         val ferdigstillVarselHendelse = ArbeidstakerHendelse(
             type = EsyfovarselHendelse.HendelseType.SM_KARTLEGGINGSSPORSMAL,

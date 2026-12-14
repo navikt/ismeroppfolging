@@ -135,7 +135,8 @@ class KartleggingssporsmalRepository(
         return database.connection.use { connection ->
             val updatedKandidat = connection.prepareStatement(UPDATE_KANDIDAT_VARSLET_AT).use {
                 it.setObject(1, kandidat.varsletAt)
-                it.setString(2, kandidat.uuid.toString())
+                it.setString(2, kandidat.varselsystem?.name)
+                it.setString(3, kandidat.uuid.toString())
                 it.executeQuery().toList { toPKartleggingssporsmalKandidat() }.single()
             }
             val status = connection.getKandidatStatusendringer(kandidat.uuid).firstOrNull()
@@ -284,6 +285,7 @@ class KartleggingssporsmalRepository(
             it.setObject(7, kandidat.varsletAt)
             it.setString(8, kandidat.skjemavariant.name)
             it.setBoolean(9, kandidat.shouldSendVarsel)
+            it.setString(10, kandidat.varselsystem?.name)
             it.executeQuery().toList { toPKartleggingssporsmalKandidat() }.single()
         }
 
@@ -419,8 +421,9 @@ class KartleggingssporsmalRepository(
                 status,
                 varslet_at,
                 skjemavariant,
-                should_send_varsel
-            ) VALUES (DEFAULT, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                should_send_varsel,
+                varselsystem
+            ) VALUES (DEFAULT, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING *
         """
 
@@ -476,7 +479,7 @@ class KartleggingssporsmalRepository(
 
         private const val UPDATE_KANDIDAT_VARSLET_AT = """
             UPDATE KARTLEGGINGSSPORSMAL_KANDIDAT
-            SET varslet_at = ?, updated_at = now()
+            SET varslet_at = ?, varselsystem = ?, updated_at = now()
             WHERE uuid = ?
             RETURNING *
         """
@@ -581,6 +584,7 @@ internal fun ResultSet.toPKartleggingssporsmalKandidat(): PKartleggingssporsmalK
         journalpostId = getString("journalpost_id")?.let { JournalpostId(it) },
         skjemavariant = Skjemavariant.valueOf(getString("skjemavariant")),
         shouldSendVarsel = getBoolean("should_send_varsel"),
+        varselsystem = getString("varselsystem")?.let { Varselsystem.valueOf(it) },
     )
 }
 
