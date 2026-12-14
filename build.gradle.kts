@@ -18,7 +18,7 @@ val jacksonDatatypeVersion = "2.23.0"
 val jacksonDatabindVersion = "3.3.0"
 val ktorVersion = "3.6.2"
 val mockkVersion = "1.14.13"
-val nimbusJoseJwtVersion = "10.11"
+val nimbusJoseJwtVersion = "10.11.1"
 
 plugins {
     kotlin("jvm") version "2.5.0"
