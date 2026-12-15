@@ -118,6 +118,9 @@ class KartleggingssporsmalService(
                         kandidat = kandidat,
                         stoppunktId = stoppunktId,
                     )
+                    if (!persistedKandidat.shouldSendVarsel) {
+                        log.info("Skipping varsel for kandidat ${kandidat.uuid} with enhet ${enhet?.enhetId}")
+                    }
                     publishKandidatAndSendVarsel(persistedKandidat)
                 } else {
                     kartleggingssporsmalRepository.markStoppunktAsProcessed(stoppunktId)
