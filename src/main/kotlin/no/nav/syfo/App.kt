@@ -238,9 +238,5 @@ fun main() {
         }
     )
 
-    Runtime.getRuntime().addShutdownHook(
-        Thread { applicationState.ready = false }
-    )
-
     server.start(wait = true)
 }
