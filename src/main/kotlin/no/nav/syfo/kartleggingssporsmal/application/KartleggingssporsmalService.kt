@@ -398,6 +398,7 @@ class KartleggingssporsmalService(
         private const val KONTOR_NAV_NORDFJORD = "1443"
 
         // Trio-fylker: Vest-Viken
+        private const val KONTOR_ROE_VEST_VIKEN = "0676"
         private const val KONTOR_VEST_VIKEN_EGNE_ANSATTE = "0683"
         private const val KONTOR_NAV_BAERUM = "0219"
         private const val KONTOR_NAV_ASKER = "0220"
@@ -519,6 +520,7 @@ class KartleggingssporsmalService(
             KONTOR_VESTLAND_EGNE_ANSATTE,
             KONTOR_VEST_VIKEN_EGNE_ANSATTE,
             KONTOR_NAV_VERDAL,
+            KONTOR_ROE_VEST_VIKEN,
         )
         val ekskluderteKontorer = listOf(KONTOR_NAV_UTLAND)
         val pilotkontorerWith4AlternativesForQuestion3 = listOf(
