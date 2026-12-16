@@ -5,7 +5,7 @@ version = "0.0.1"
 
 val budstikkaKontraktVersion = "0.7.0"
 val confluent = "8.4.0"
-val flywayVersion = "11.19.0"
+val flywayVersion = "13.14.0"
 val hikariVersion = "7.1.0"
 val postgresVersion = "42.7.15"
 val postgresEmbeddedVersion = "2.2.3"
