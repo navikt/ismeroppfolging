@@ -46,6 +46,22 @@ class SenOppfolgingEndpointsTest {
     private val validToken = tokenForVeilederWithFullTilgang
     private val senOppfolgingRepository = SenOppfolgingRepository(database)
 
+    private fun SenOppfolgingKandidat.withPersistedState(
+        uuid: UUID = this.uuid,
+        personident: Personident = this.personident,
+        createdAt: OffsetDateTime = this.createdAt,
+    ): SenOppfolgingKandidat = SenOppfolgingKandidat.createFromDatabase(
+        uuid = uuid,
+        personident = personident,
+        createdAt = createdAt,
+        varselAt = varselAt,
+        varselId = varselId,
+        svar = svar,
+        status = status,
+        publishedAt = publishedAt,
+        vurdering = vurdering,
+    )
+
     private fun ApplicationTestBuilder.setupApiAndClient(): HttpClient {
         application {
             testApiModule(
@@ -337,7 +353,7 @@ class SenOppfolgingEndpointsTest {
         fun `Henter ut kandidater når veileder har tilgang til personene`() {
             senOppfolgingRepository.createKandidat(senOppfolgingKandidat = senOppfolgingKandidat)
             senOppfolgingRepository.createKandidat(
-                senOppfolgingKandidat = senOppfolgingKandidat.copy(
+                senOppfolgingKandidat = senOppfolgingKandidat.withPersistedState(
                     uuid = UUID.randomUUID(),
                     personident = otherPersonident,
                     createdAt = nowUTC().plusSeconds(1)
@@ -364,7 +380,7 @@ class SenOppfolgingEndpointsTest {
         @Test
         fun `Henter ikke ut kandidater hvis veileder ikke har tilgang til personen`() {
             senOppfolgingRepository.createKandidat(
-                senOppfolgingKandidat = senOppfolgingKandidat.copy(
+                senOppfolgingKandidat = senOppfolgingKandidat.withPersistedState(
                     uuid = UUID.randomUUID(),
                     personident = UserConstants.ARBEIDSTAKER_PERSONIDENT_VEILEDER_NO_ACCESS
                 )
@@ -406,7 +422,7 @@ class SenOppfolgingEndpointsTest {
             val latestUUID = UUID.randomUUID()
             senOppfolgingRepository.createKandidat(senOppfolgingKandidat = senOppfolgingKandidat)
             senOppfolgingRepository.createKandidat(
-                senOppfolgingKandidat = senOppfolgingKandidat.copy(
+                senOppfolgingKandidat = senOppfolgingKandidat.withPersistedState(
                     uuid = latestUUID,
                     createdAt = OffsetDateTime.now().plusDays(1)
                 )
@@ -432,7 +448,7 @@ class SenOppfolgingEndpointsTest {
         @Test
         fun `Henter riktig vurdering for siste kandidat når kandidat har vurdering`() {
             val latestUUID = UUID.randomUUID()
-            val otherKandidat = senOppfolgingKandidat.copy(
+            val otherKandidat = senOppfolgingKandidat.withPersistedState(
                 uuid = latestUUID,
                 createdAt = OffsetDateTime.now().plusDays(1),
             )

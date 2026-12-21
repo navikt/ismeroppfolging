@@ -40,7 +40,9 @@ class Vedtak14aClientTest {
             val response = vedtak14aClient.hentGjeldende14aVedtak(ARBEIDSTAKER_PERSONIDENT_ERROR)
 
             assertTrue(response.isFailure)
-            assertThrows<RuntimeException> { response.getOrThrow() }
+            assertThrows<RuntimeException> {
+                throw AssertionError("Expected API call to fail, but got ${response.getOrThrow()}")
+            }
         }
     }
 }
