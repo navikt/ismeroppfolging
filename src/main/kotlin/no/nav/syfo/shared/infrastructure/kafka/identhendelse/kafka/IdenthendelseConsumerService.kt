@@ -2,7 +2,6 @@ package no.nav.syfo.shared.infrastructure.kafka.identhendelse.kafka
 
 import no.nav.syfo.shared.infrastructure.kafka.identhendelse.IdenthendelseService
 import no.nav.syfo.shared.infrastructure.kafka.KafkaConsumerService
-import org.apache.avro.generic.GenericData
 import org.apache.avro.generic.GenericRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.slf4j.Logger
@@ -34,11 +33,15 @@ class IdenthendelseConsumerService(
 }
 
 fun GenericRecord.toKafkaIdenthendelseDTO(): KafkaIdenthendelseDTO {
-    val identifikatorer = (get("identifikatorer") as GenericData.Array<GenericRecord>).map {
+    val rawIdentifikatorer = get("identifikatorer") as? List<*>
+        ?: throw IllegalStateException("Har mottatt identhendelse uten identifikatorer")
+    val identifikatorer = rawIdentifikatorer.map {
+        val identifikator = it as? GenericRecord
+            ?: throw IllegalStateException("Har mottatt identhendelse med ugyldig identifikator")
         Identifikator(
-            idnummer = it.get("idnummer").toString(),
-            gjeldende = it.get("gjeldende").toString().toBoolean(),
-            type = when (it.get("type").toString()) {
+            idnummer = identifikator.get("idnummer").toString(),
+            gjeldende = identifikator.get("gjeldende").toString().toBoolean(),
+            type = when (identifikator.get("type").toString()) {
                 "FOLKEREGISTERIDENT" -> IdentType.FOLKEREGISTERIDENT
                 "AKTORID" -> IdentType.AKTORID
                 "NPID" -> IdentType.NPID

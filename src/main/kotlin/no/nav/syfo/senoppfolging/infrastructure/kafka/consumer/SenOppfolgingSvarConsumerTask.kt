@@ -3,10 +3,10 @@ package no.nav.syfo.senoppfolging.infrastructure.kafka.consumer
 import no.nav.syfo.ApplicationState
 import no.nav.syfo.senoppfolging.application.SenOppfolgingService
 import no.nav.syfo.shared.infrastructure.kafka.KafkaEnvironment
+import no.nav.syfo.shared.infrastructure.kafka.KafkaOffsetResetStrategy
 import no.nav.syfo.shared.infrastructure.kafka.kafkaAivenConsumerConfig
 import no.nav.syfo.shared.infrastructure.kafka.launchKafkaConsumer
 import no.nav.syfo.shared.util.configuredJacksonMapper
-import org.apache.kafka.clients.consumer.OffsetResetStrategy
 import org.apache.kafka.common.serialization.Deserializer
 
 const val SENOPPFOLGING_SVAR_TOPIC =
@@ -23,7 +23,7 @@ fun launchSenOppfolgingSvarConsumer(
         topic = SENOPPFOLGING_SVAR_TOPIC,
         consumerProperties = kafkaAivenConsumerConfig<SenOppfolgingSvarDeserializer>(
             kafkaEnvironment = kafkaEnvironment,
-            offsetResetStrategy = OffsetResetStrategy.EARLIEST,
+            offsetResetStrategy = KafkaOffsetResetStrategy.EARLIEST,
         ),
         kafkaConsumerService = senOppfolgingSvarConsumer
     )

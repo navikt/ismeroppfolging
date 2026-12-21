@@ -160,7 +160,7 @@ class JournalforingServiceTest {
 
         val result = runBlocking {
             journalforingService.journalfor(
-                kandidat = kandidat,
+                kandidatVarslet = kandidat,
             )
         }
 
