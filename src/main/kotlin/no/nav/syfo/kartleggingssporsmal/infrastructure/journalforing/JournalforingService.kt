@@ -45,7 +45,7 @@ class JournalforingService(
 
     override suspend fun journalfor(kandidatVarslet: KartleggingssporsmalKandidat): Result<JournalpostId> = runCatching {
         val navn = pdlClient.getPerson(kandidatVarslet.personident).getOrNull()?.fullName
-            ?: throw IllegalStateException("Klarte ikke hente navn fra PDL for personident ${kandidatVarslet.personident}")
+            ?: throw IllegalStateException("Klarte ikke hente navn fra PDL for kandidat uuid ${kandidatVarslet.uuid}")
         val pdf = pdfClient.createKartleggingPdf(
             payload = PdfModel(
                 skjemavariant = kandidatVarslet.skjemavariant,
