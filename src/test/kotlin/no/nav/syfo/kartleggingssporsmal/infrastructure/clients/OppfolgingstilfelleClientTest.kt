@@ -64,7 +64,8 @@ class OppfolgingstilfelleClientTest {
     fun `should throw error when call fails`() {
         runBlocking {
             assertThrows<ResponseException> {
-                oppfolgingstilfelleClient.getOppfolgingstilfelle(ARBEIDSTAKER_PERSONIDENT_ERROR).getOrThrow()
+                val tilfelle = oppfolgingstilfelleClient.getOppfolgingstilfelle(ARBEIDSTAKER_PERSONIDENT_ERROR).getOrThrow()
+                throw AssertionError("Expected API call to fail, but got $tilfelle")
             }
         }
     }

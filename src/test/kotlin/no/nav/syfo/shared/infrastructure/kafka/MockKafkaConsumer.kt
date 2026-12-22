@@ -24,5 +24,8 @@ fun <ConsumerRecordValue> KafkaConsumer<String, ConsumerRecordValue>.mockPollCon
             pair.second,
         )
     }
-    every { this@mockPollConsumerRecords.poll(any<Duration>()) } returns ConsumerRecords(mapOf(topicPartition to consumerRecordList))
+    every { this@mockPollConsumerRecords.poll(any<Duration>()) } returns ConsumerRecords(
+        mapOf(topicPartition to consumerRecordList),
+        emptyMap(),
+    )
 }

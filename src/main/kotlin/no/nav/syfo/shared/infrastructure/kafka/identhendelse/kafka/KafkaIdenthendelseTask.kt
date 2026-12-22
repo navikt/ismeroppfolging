@@ -7,10 +7,10 @@ import no.nav.syfo.kartleggingssporsmal.application.IKartleggingssporsmalReposit
 import no.nav.syfo.senoppfolging.application.ISenOppfolgingRepository
 import no.nav.syfo.shared.infrastructure.kafka.identhendelse.IdenthendelseService
 import no.nav.syfo.shared.infrastructure.kafka.KafkaEnvironment
+import no.nav.syfo.shared.infrastructure.kafka.KafkaOffsetResetStrategy
 import no.nav.syfo.shared.infrastructure.kafka.kafkaAivenConsumerConfig
 import no.nav.syfo.shared.infrastructure.kafka.launchKafkaConsumer
 import org.apache.kafka.clients.consumer.ConsumerConfig.MAX_POLL_RECORDS_CONFIG
-import org.apache.kafka.clients.consumer.OffsetResetStrategy
 import java.util.Properties
 
 const val PDL_AKTOR_TOPIC = "pdl.aktor-v2"
@@ -31,7 +31,7 @@ fun launchKafkaTaskIdenthendelse(
     )
 
     val consumerProperties = Properties().apply {
-        putAll(kafkaAivenConsumerConfig<KafkaAvroDeserializer>(kafkaEnvironment, OffsetResetStrategy.EARLIEST))
+        putAll(kafkaAivenConsumerConfig<KafkaAvroDeserializer>(kafkaEnvironment, KafkaOffsetResetStrategy.EARLIEST))
         this[MAX_POLL_RECORDS_CONFIG] = "1000"
         this[KafkaAvroDeserializerConfig.SCHEMA_REGISTRY_URL_CONFIG] = kafkaEnvironment.aivenSchemaRegistryUrl
         this[KafkaAvroDeserializerConfig.SPECIFIC_AVRO_READER_CONFIG] = false
